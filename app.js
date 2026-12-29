@@ -20,11 +20,11 @@ function write(key,value){
  catch{alert('Brak miejsca w pamięci przeglądarki. Zmiany pozostaną tylko do zamknięcia strony.')}
 }
 let favorites=read('favorites',[]),historyLog=read('sessions',[]),custom=read('custom',[])
-let angles=[-39,7,-6],tab=0,filter=0,list=[]
-const ranges=['Obrót','Uniesienie','Przechylenie']
+let angles=[-62,0,0],tab=0,filter=0,list=[]
+const ranges=['Obrót · Y','Uniesienie · P','Przechylenie · R']
 $('#ranges').innerHTML=ranges.map((name,i)=>`<label for="r${i}">${name}<output></output></label><input id="r${i}" type="range" min="-${i?45:90}" max="${i?45:90}">`).join('')
 const sliders=[...document.querySelectorAll('#ranges input')]
-sliders.forEach((s,i)=>s.oninput=()=>{angles[i]=+s.value;update()})
+sliders.forEach((s,i)=>s.oninput=()=>{angles[i]=i===0?-s.value:+s.value;update()})
 let frameRequest
 function update(){
  cancelAnimationFrame(frameRequest)
@@ -32,9 +32,9 @@ function update(){
 }
 function refresh(){
  sliders.forEach((s,i)=>{
-  s.value=angles[i]
-  s.previousElementSibling.lastChild.textContent=angles[i]+'°'
-  let end=50+50*angles[i]/s.max
+  s.value=i===0?-angles[i]:angles[i]
+  s.previousElementSibling.lastChild.textContent=s.value+'°'
+  let end=50+50*s.value/s.max
   s.style.background='linear-gradient(to right,#43444b '+Math.min(50,end)+'%,#ff8a61 0 '+Math.max(50,end)+'%,#43444b 0)'
  })
  drawHead($('#head'),angles)
@@ -65,6 +65,21 @@ function match(p){
  const mirror=!!p.source&&distance(-1)<distance(1)
  return {...p,mirror,d:distance(mirror?-1:1)}
 }
+const normalize=text=>text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ł','l')
+const displayPose=([y,p,r])=>[-y,p,r].map(v=>v+'°').join(' / ')
+$('#anatomy').onclick=e=>{
+ bones=!bones
+ e.currentTarget.textContent=bones?'Pokaż głowę':'Pokaż czaszkę'
+ update()
+}
+$('#accuracy').onchange=render
+$('#query').oninput=render
+$('#search').onsubmit=e=>{
+ e.preventDefault()
+ if(tab===2)selectTab(0)
+ render()
+ $('#title').scrollIntoView({behavior:'smooth',block:'nearest'})
+}
 function mark(button,p){
  const on=favorites.includes(p.id)
  button.classList.toggle('active',on)
@@ -77,25 +92,39 @@ function mark(button,p){
 }
 function render(){
  $('#title').textContent=['Portrety','Ulubione','Postępy'][tab]
- $('#filters').hidden=$('#add').hidden=tab===2
+ $('#options').hidden=$('#add').hidden=$('#search').hidden=tab===2
  const gallery=$('#gallery')
  if(tab===2){
   const seconds=historyLog.reduce((n,e)=>n+e.seconds,0)
   gallery.innerHTML=`<div class="wide"><h2>${historyLog.length} ukończonych rund · ${Math.floor(seconds/60)} min ${seconds%60} s</h2><p>Ostatnie ćwiczenia</p>${historyLog.slice(-10).reverse().map(e=>'<p>'+new Date(e.date).toLocaleDateString('pl')+' · '+e.seconds+' s · '+e.task+'</p>').join('')||'<p>Uruchom sesję na czas, aby zapisać pierwszą rundę.</p>'}</div>`
   return
  }
- const ranked=[...custom,...portraits].filter(p=>(!tab||favorites.includes(p.id))&&(!filter||p.group===filter)).map(match).sort((a,b)=>a.d-b.d)
+ const term=normalize($('#query').value.trim())
+ const pool=[...custom,...portraits].filter(p=>normalize([p.title,p.credit,files[p.id]].join(' ')).includes(term)).filter(p=>(!tab||favorites.includes(p.id))&&(!filter||p.group===filter)).map(match).sort((a,b)=>a.d-b.d)
+ const ranked=pool.filter(p=>p.d<=Number($('#accuracy').value)**2)
+ $('#results').textContent=ranked.length+' z '+pool.length+'  ·  '+displayPose(angles)
  if(ranked.length && ranked.length===list.length && gallery.querySelector(".card") && ranked.every((p,i)=>p.id===list[i].id&&p.mirror===list[i].mirror)){
   gallery.querySelectorAll(".save").forEach((el,i)=>mark(el,list[i]))
   return
  }
  list=ranked
  gallery.replaceChildren()
- if(!list.length)gallery.innerHTML='<p class="wide">'+(filter===3?'Dodaj własne zdjęcie przyciskiem powyżej.':'Brak portretów. Zmień filtr lub zaznacz serce przy wybranym portrecie.')+'</p>'
+ if(!list.length){
+  gallery.innerHTML='<div class="wide"><h2>Brak dopasowań</h2><p></p><button>Wyczyść filtry</button></div>'
+  gallery.querySelector('p').textContent=pool.length?'Najbliższy portret różni się o około '+Math.round(Math.sqrt(pool[0].d))+'°.':'Zmień zapytanie lub wybierz inną kategorię.'
+  const btn=gallery.querySelector('button')
+  if(pool.length)btn.textContent='Pokaż najbliższe'
+  btn.onclick=()=>{
+   $('#accuracy').value='200'
+   if(!pool.length){$('#query').value='';selectTab(0)}
+   render()
+  }
+ }
  list.forEach((p,i)=>{
   const div=document.createElement('div')
   div.className='card'
   div.innerHTML='<button class="photo" aria-label="Otwórz portret '+(i+1)+'"></button><button class="save" data-i="heart"></button>'
+  div.title=(p.title||'Moje zdjęcie')+' · '+displayPose(p.pose.map((v,i)=>p.mirror&&i!==1?-v:v))
   photo(div.firstChild,p)
   div.firstChild.onclick=()=>view(list,i)
   mark(div.lastChild,p)
@@ -182,7 +211,7 @@ $('#practice').onclick=()=>{
  }
 }
 $('#add').onclick=()=>{
- show('Dodaj zdjęcie',`<p>Najpierw ustaw model jak na zdjęciu. Przypisany kąt to ${angles.join('°, ')}°. Zdjęcie zostanie zapisane tylko w tej przeglądarce.</p>
+ show('Dodaj zdjęcie',`<p>Najpierw ustaw model jak na zdjęciu. Przypisany kąt to ${displayPose(angles)}. Zdjęcie zostanie zapisane tylko w tej przeglądarce.</p>
  <label><input id="upload" type="file" accept="image/*"></label><p id="error"></p>`)
  $('#upload').onchange=async e=>{
   const file=e.target.files[0]
@@ -194,8 +223,8 @@ $('#add').onclick=()=>{
    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
    img.close()
    if(!modal.open||!e.target.isConnected)return
-   custom.unshift({pose:[...angles],id:Date.now(),src:canvas.toDataURL('image/jpeg',.82),group:3})
-   write('custom',custom);modal.close();selectTab(0,3)
+   custom.unshift({title:'Moje zdjęcie',pose:[...angles],id:Date.now(),src:canvas.toDataURL('image/jpeg',.82),group:3})
+   write('custom',custom);$('#query').value='';modal.close();selectTab(0,3)
   }catch{$('#error').textContent='Nie można odczytać obrazu. Spróbuj pliku JPG lub PNG.'}
  }
 }
