@@ -26,15 +26,27 @@ function photo(el,p){
  el.append(img)
 }
 function studio(p,index,total,session){
+ const opened=modal.open&&modal.classList.contains('drawing')
  const license=p.rights?.match(/^CC (BY(?:-SA)?) ([0-9.]+)$/)
  const href=license?'https://creativecommons.org/licenses/'+license[1].toLowerCase()+'/'+license[2]+'/':p.rights==='CC0'?'https://creativecommons.org/publicdomain/zero/1.0/':''
  const terms=href?'<a target="_blank" rel="noopener" href="'+href+'">'+p.rights+'</a>':p.rights
  const original=p.source?`<p>${p.credit} · ${terms}</p><p>WebP · podgląd z możliwym kadrowaniem i odbiciem</p><p><a href="${p.source}" target="_blank" rel="noopener">Otwórz źródło ↗</a></p>`:''
  show(session?session.task+' · '+(index+1)+' / '+total:p.title||'Moje zdjęcie',`
  <div class="workspace"><div class="frame"><canvas width="1100" height="1100"></canvas></div>
+ <div id="pad" hidden>
+  <div id="sheetFrame"><canvas id="paper" width="1100" height="1100" aria-label="Kartka szkicownika"></canvas></div>
+  <div class="tools">
+   <input type="color" id="pencil" value="#302834" aria-label="Kolor kreski">
+   <label>Grubość <input id="nib" type="range" min="1" max="42" value="5"></label>
+   <button id="eraser">Gumka</button><button id="backLine">Cofnij</button><button id="forwardLine">Ponów</button>
+   <button id="blank">Wyczyść</button><button id="paperPNG">Szkic PNG</button>
+  </div>
+  <label>Porównaj ze zdjęciem <input id="trace" type="range" min="0" max="100" value="0"></label>
+  <p id="sketchHint">Kreski zapisują się na tym urządzeniu.</p>
+ </div>
  <div class="panel">
  ${session?'<div class="tools"><h2 id="time"></h2><button id="pause">Pauza</button></div>':''}
- <div class="tools"><button id="gray">Szarość</button><button id="flip">Lustro</button><button id="notan">Notan</button><button id="grid">Siatka</button><button id="simple">Uprość</button><button id="draw">Rysuj</button><button id="undo">Cofnij kreskę</button><button id="export">Zapisz PNG</button></div>
+ <div class="tools"><button id="sketchMode">Szkicownik</button><button id="gray">Szarość</button><button id="flip">Lustro</button><button id="notan">Notan</button><button id="grid">Siatka</button><button id="simple">Uprość</button><button id="draw">Rysuj po zdjęciu</button><button id="undo">Cofnij kreskę</button><button id="export">Zapisz PNG</button></div>
  ${[['angle','Obrót',-180,180,0],['zoom','Powiększenie',10,600,100],['light','Jasność',20,200,100],['contrast','Kontrast',10,240,100]].map(([id,name,min,max,value])=>`<label for="${id}">${name}<output></output></label><input type="range" id="${id}" min="${min}" max="${max}" value="${value}">`).join('')}
  <div class="tools"><button id="full">Całe zdjęcie</button><button id="restore">Resetuj</button></div>
  ${session?'':'<div class="tools"><button id="prev" data-i="prev" aria-label="Poprzedni"></button><button id="save" data-i="heart"></button><button id="next" data-i="next" aria-label="Następny"></button></div>'}
@@ -43,11 +55,13 @@ function studio(p,index,total,session){
  </div></div>`)
  modal.classList.add('large')
  const frame=$('.frame'),canvas=$('.frame canvas'),ctx=canvas.getContext('2d'),img=new Image()
+ const pad=mountSketch(p,canvas,opened||!!session?.sketch)
+ finishSketch=pad.finish
  const controls=[...$('.panel').querySelectorAll('input')]
  const active=id=>$('#'+id).classList.contains('active')
  let x=0,y=0,base=1,paths=[],start,stroke
  function paint(){
-  if(!img.naturalWidth||!canvas.isConnected)return
+  if(!img.naturalWidth||!canvas.isConnected||!modal.open)return
   const [angle,zoom,light,contrast]=controls.map(el=>+el.value)
   controls.forEach((s,i)=>s.previousElementSibling.lastChild.textContent=s.value+(i?'%':'°'))
   const flip=active('flip')?-1:1,scale=base*zoom/100
@@ -67,6 +81,8 @@ function studio(p,index,total,session){
   }
   ctx.strokeStyle='#ff623c';ctx.lineWidth=4/scale;ctx.lineCap=ctx.lineJoin='round'
   paths.forEach(line=>{ctx.beginPath();line.forEach(point=>ctx.lineTo(point.x,point.y));ctx.stroke()})
+  $('#sheetFrame').classList.toggle('lattice',active('grid'))
+  if(!$('#pad').hidden)pad.paint()
  }
  function position(full){
   x=full?img.naturalWidth/2:p.x;y=full?img.naturalHeight/2:p.cy
@@ -79,7 +95,7 @@ function studio(p,index,total,session){
   $('#flip').classList.toggle('active',!!p.mirror)
   $('#angle').value=p.turn||0;frame.classList.remove('lattice');position(!p.size)
  }
- img.onload=restore;loadPhoto(img,p)
+ img.onload=()=>{if(canvas.isConnected&&modal.open)restore()};loadPhoto(img,p)
  controls.forEach(el=>el.oninput=paint)
  $('#full').onclick=()=>{$('#angle').value=0;position(true)}
  $('#restore').onclick=restore
