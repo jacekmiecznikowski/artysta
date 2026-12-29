@@ -7,10 +7,23 @@ vm.runInNewContext(combined.split('const $=')[0]+
  `
  assert.equal(images.length,18)
  assert.equal(new Set(files).size,18)
- assert.equal(library.length,81)
- assert.equal(new Set(library.map(p=>p.id)).size,81)
- assert.equal(new Set(library.map(p=>p.source)).size,71)
+ assert.equal(library.length,177)
+ assert.equal(new Set(library.map(p=>p.id)).size,177)
+ assert.equal(new Set(library.map(p=>p.source)).size,148)
+ assert.equal(newStudies.length,96)
+ assert.equal(new Set(newStudies.map(p=>p.source)).size,77)
+ const pool=[{id:0},{id:1},{id:2}]
+ const log=[{photo:0},{photo:0},{photo:2}]
+ for(const priority of [true,false]){
+  const queue=practiceQueue(pool,10,log,priority)
+  if(priority)assert.equal(queue.slice(0,3).map(p=>p.id).join(),'1,2,0')
+  assert.equal(queue.length,10)
+  assert.ok(queue.every((p,i)=>!i||queue[i-1].id!==p.id))
+  for(let i=0;i<9;i+=3)assert.equal(new Set(queue.slice(i,i+3)).size,3)
+ }
  for(const p of library){
+  assert.ok(p.credit&&p.rights)
+  if(p.mode&&p.mode!==2)assert.ok(presetNames[p.mode][p.preset])
   const bytes=Buffer.from(p.src.split(',')[1],'base64')
   assert.equal(bytes.toString('ascii',8,12),'WEBP')
   assert.equal(bytes.readUInt32LE(4)+8,bytes.length)
@@ -37,7 +50,7 @@ vm.runInNewContext(combined.split('const $=')[0]+
  }
  assert.ok(canine.vertices.every(Number.isFinite))
  assert.ok(canine.indices.every(i=>i*7<canine.vertices.length))
- console.log('OK: 71 photos, 81 studies, file sizes, source links, pose distances, mirror symmetry and finite mesh')
+ console.log('OK: 148 photos, 177 studies, file sizes, source links, pose distances, mirror symmetry and finite mesh')
  `,{assert,Buffer,console,atob,structuredClone})
 const estimate=vm.runInNewContext(fs.readFileSync('import.js','utf8')+'\nestimatePose')
 assert.equal(estimate({},500,500),null)
