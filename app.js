@@ -60,7 +60,7 @@ $('#random').onclick=()=>{
  if(!next.length)return
  const item=next[Math.floor(Math.random()*next.length)]
  angles=[...item.pose]
- if(item.preset!=null){choosePreset(item.preset);joints=structuredClone(item.joints||{});if(item.fingers){fingers=[...item.fingers];spread=item.spread}}
+ if(item.preset!=null){choosePreset(item.preset);joints=structuredClone(item.joints||{});if(item.fingers)fingers=[...item.fingers];spread=item.spread??spread}
  if(mode===4)side=item.side||1
  else if(Math.random()<.5){angles[0]*=-1;angles[2]*=-1}
  panel();update()
@@ -73,6 +73,11 @@ function match(p){
 const normalize=text=>text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ł','l')
 const displayPose=([y,p,r])=>[-y,p,r].map(v=>v+'°').join(' / ')
 $('#accuracy').onchange=render
+$('#scope').onchange=()=>{
+ if($('#scope').value)$('#accuracy').value='500'
+ if(filter===3&&$('#scope').value==='fresh')selectTab(tab)
+ else render()
+}
 $('#query').oninput=render
 $('#search').onsubmit=e=>{
  e.preventDefault()
@@ -96,7 +101,13 @@ function render(){
  const gallery=$('#gallery')
  if(tab===2){
   const seconds=historyLog.reduce((n,e)=>n+e.seconds,0)
-  gallery.innerHTML=`<div class="wide"><h2>${historyLog.length} ukończonych rund · ${Math.floor(seconds/60)} min ${seconds%60} s</h2><p>Ostatnie ćwiczenia</p>${historyLog.slice(-10).reverse().map(e=>'<p>'+new Date(e.date).toLocaleDateString('pl')+' · '+e.seconds+' s · '+e.task+'</p>').join('')||'<p>Uruchom sesję na czas, aby zapisać pierwszą rundę.</p>'}</div>`
+  const counts=roundCounts(historyLog)
+  const progress=modes.map((name,i)=>{
+   const available=[...library,...custom].filter(p=>(p.mode||0)===i)
+   const done=available.filter(p=>counts.has(p.id)).length
+   return `<label class="coverage">${name}<progress max="${available.length}" value="${done}"></progress>${done} / ${available.length}</label>`
+  }).join('')
+  gallery.innerHTML=`<div class="wide"><h2>${historyLog.length} ukończonych rund · ${Math.floor(seconds/60)} min ${seconds%60} s</h2><h3>Ujęcia z ukończoną rundą</h3>${progress}<p>Ostatnie ćwiczenia</p>${historyLog.slice(-10).reverse().map(e=>'<p>'+new Date(e.date).toLocaleDateString('pl')+' · '+e.seconds+' s · '+e.task+'</p>').join('')||'<p>Uruchom sesję na czas, aby zapisać pierwszą rundę.</p>'}</div>`
   return
  }
  const pool=eligible().map(rankStudy).sort((a,b)=>a.score-b.score)
@@ -115,7 +126,7 @@ function render(){
   if(pool.length)btn.textContent='Pokaż najbliższe'
   btn.onclick=()=>{
    $('#accuracy').value='500'
-   if(!pool.length){$('#query').value='';facet={};refine();selectTab(0)}
+   if(!pool.length){$('#scope').value='';$('#query').value='';facet={};refine();selectTab(0)}
    render()
   }
  }
@@ -153,6 +164,7 @@ function appendCards(gallery,start){
  icons()
 }
 function selectTab(n,f=0){
+ if(f===3&&$('#scope').value==='fresh')$('#scope').value=''
  tab=n;filter=f
  document.querySelectorAll('nav button').forEach((el,i)=>{
   el.classList.toggle('active',i===tab);el.onclick=()=>selectTab(i)
@@ -169,7 +181,7 @@ function selectTab(n,f=0){
 }
 const modal=$('#modal')
 let timer,finishSketch
-modal.onclose=()=>{finishSketch?.();finishSketch=null;clearInterval(timer);modal.classList.remove('drawing');if(tab!==2)document.querySelectorAll('#gallery .card').forEach((el,i)=>updateBadge(el,list[i]))}
+modal.onclose=()=>{finishSketch?.();finishSketch=null;clearInterval(timer);modal.classList.remove('drawing');if($('#scope').value)render();if(tab!==2)document.querySelectorAll('#gallery .card').forEach((el,i)=>updateBadge(el,list[i]))}
 function show(heading,html){
  finishSketch?.();finishSketch=null
  modal.classList.remove("large","drawing")
@@ -222,6 +234,7 @@ $('#practice').onclick=()=>{
  <label>Czas na szkic<select id="duration"><option>30</option><option selected>60</option><option>120</option><option>300</option></select>sekund</label>
  <label>Liczba rund<select id="count"><option>1</option><option>3</option><option selected>5</option><option>10</option></select></label>
  <label>Otwórz szkicownik obok zdjęcia <input id="usePad" type="checkbox"></label>
+ <label>Najpierw najrzadziej ćwiczone <input id="priority" type="checkbox" checked></label>
  <p>Wylosuję zdjęcia z bieżącego widoku (${pool.length}).</p>
  <div class="tools"><button class="primary" id="start">Rozpocznij sesję</button></div>`)
  if(mode){
@@ -231,11 +244,7 @@ $('#practice').onclick=()=>{
  }
  $('#task').onchange=e=>$('#hint').textContent=hints[e.target.selectedIndex]
  $('#start').onclick=()=>{
-  const queue=[]
-  while(queue.length<+$('#count').value){
-   const bag=pool.slice()
-   while(bag.length&&queue.length<+$('#count').value)queue.push(...bag.splice(Math.floor(Math.random()*bag.length),1))
-  }
+  const queue=practiceQueue(pool,+$('#count').value,historyLog,$('#priority').checked)
   view(queue,0,{sketch:$('#usePad').checked,seconds:+$('#duration').value,task:$('#task').value})
  }
 }
