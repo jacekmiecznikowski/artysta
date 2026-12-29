@@ -36,7 +36,7 @@ function makeRig(mode,preset,fingers,spread,side,joints,sample=null){
  }
  if(mode===1){
   const sitting=preset===1,run=preset===2,dance=preset===3,jump=preset===4
-  const waist=sitting?.28:.025
+  const waist=sitting||preset===7?.28:.025
   const lean=run?.16:dance?.17:0
   form([0,waist-.806,lean],[.116,.153,.135])
   link([0,waist-.70,lean],[0,waist-.49,lean],.075)
@@ -56,6 +56,22 @@ function makeRig(mode,preset,fingers,spread,side,joints,sample=null){
     elbow[1]=-.81;hand[1]=-1.07;elbow[2]=.25*s;hand[2]=.44*s
     if(s===1||jump){knee[1]=.12;knee[2]=s*.44;foot[1]=.22;foot[2]=s*.88}
    }
+   if(preset===5){
+    elbow.splice(0,3,s*.31,-.27,.1);hand.splice(0,3,s*.05,-.46,.24)
+    if(s===-1){knee.splice(0,3,-.48,.29,.12);foot.splice(0,3,.046,.33,.13)}
+   }
+   if(preset===6){
+    elbow.splice(0,3,s*.234,-.84,.01);hand.splice(0,3,s*.225,-1.13,0)
+    if(s===1){knee.splice(0,3,.12,.17,-.41);foot.splice(0,3,.15,.28,-.85)}
+   }
+   if(preset===7){
+    knee.splice(0,3,s*.186,.695,.12);foot.splice(0,3,s*.166,.701,-.36)
+    elbow.splice(0,3,s*.35,-.056,-.12);hand.splice(0,3,s*.33,.186,.08)
+   }
+   if(preset===8){
+    elbow.splice(0,3,s*.44,-.766,.04);hand.splice(0,3,s*.615,-1.036,.068)
+    knee.splice(0,3,s*.24,.44,.15);foot.splice(0,3,s*.397,.558,-.261)
+   }
    const shift=(point,delta)=>point.map((v,i)=>v+(delta?.[i]||0))
    const a=s===1?4:0
    if(sample)sample.push(shift(elbow,joints[a]),shift(hand,joints[a+1]),shift(knee,joints[a+2]),shift(foot,joints[a+3]))
@@ -64,6 +80,12 @@ function makeRig(mode,preset,fingers,spread,side,joints,sample=null){
    chain([hip,shift(knee,joints[a+2]),shift(foot,joints[a+3])],.085)
    const ankle=shift(foot,joints[a+3])
    form([ankle[0],ankle[1]+.045,ankle[2]+.066],[.064,.055,.139])
+  }
+  if(preset===6){
+   for(let i=0;i<vertices.length;i+=7){
+    vertices[i]*=-1;vertices[i+1]*=-1;vertices[i+3]*=-1;vertices[i+4]*=-1
+   }
+   if(sample)sample.forEach(pt=>{pt[0]*=-1;pt[1]*=-1})
   }
  }else if(mode===4){
   form([0,.323,0],[.374,.495,.133])
