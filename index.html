@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artysta — pracownia portretu</title>
+<link rel="stylesheet" href="style.css">
+<header><div class="bar">
+ <strong><svg width="35" height="36" viewBox="0 0 36 36" fill="#ff875e"><path d="M1 31 16 4h7L8 31zm13 0 11-20 4 7-7 13zm13 0 4-8 4 8z"/></svg>Artysta</strong>
+ <nav><button data-tab="0" data-i="grid" class="active">Referencje</button><button data-tab="1" data-i="heart">Ulubione</button><button data-tab="2" data-i="stats">Postępy</button></nav>
+ <button id="practice" class="primary" data-i="play">Sesja na czas</button>
+</div></header>
+<main>
+ <aside>
+  <div class="line"><h2>Model 3D</h2><button id="reset" data-i="reset">Resetuj</button></div>
+  <div class="stage">
+   <canvas id="head" aria-label="Obrotowy model głowy"></canvas>
+   <svg class="orbit" viewBox="0 0 320 60"><path d="M70 5C-145 65 465 65 250 5" fill="none" stroke="currentColor" stroke-dasharray="4 4"/><path d="m18 13 -4 10 11-1M302 13l4 10-11-1" fill="currentColor"/></svg>
+  </div>
+  <small data-i="move">Przeciągnij, aby obrócić</small>
+  <div id="ranges"></div>
+  <button id="random" data-i="shuffle">Losuj kąt</button>
+ </aside>
+ <section>
+  <div class="line"><h1 id="title">Portrety</h1><button data-i="plus" id="add">Dodaj zdjęcie</button></div>
+  <div id="filters"></div><div id="gallery"></div>
+ </section>
+</main>
+<dialog id="modal"><article></article></dialog>
+<script src="album0.js"></script><script src="album1.js"></script><script src="album2.js"></script><script src="catalog.js"></script>
+<script src="model.js"></script><script src="studio.js"></script><script src="app.js"></script>
+</html>
