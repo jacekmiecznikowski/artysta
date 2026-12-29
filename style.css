@@ -26,7 +26,6 @@ h2{font-size:19px;letter-spacing:-.4px}
 .stage{position:relative;background:radial-gradient(#393a40 .85px,transparent 1px) center/18px 18px;margin:12px -12px 0}
 canvas{display:block;width:100%;max-height:38vh;object-fit:contain;touch-action:none;cursor:grab}
 canvas:active{cursor:grabbing}
-.orbit{position:absolute;width:96%;left:2%;top:58%;color:var(--accent);pointer-events:none}
 small{justify-content:center;color:var(--muted);font-size:13px;gap:7px;margin:10px auto 21px}
 #ranges{border-top:1px solid var(--border);padding-top:2px}
 label{font-size:14px;margin:17px 0 9px}
@@ -90,10 +89,9 @@ button:hover,select:hover,#reset:hover,nav button:hover{color:#493a99;background
 .primary,#search .primary{color:white;background:#211f28}
 .primary:hover,#search .primary:hover{background:#4b407d}
 aside{background:#e2e2f9;border-color:#d6d5f1;min-width:315px;width:32%;padding:18px;border-radius:16px}
-#anatomy,#reset{font-size:12px;padding:7px;background:#ffffff8c!important;border-radius:7px;color:#292830}
+#axes,#reset{font-size:12px;padding:7px;background:#ffffff8c!important;border-radius:7px;color:#292830}
 .stage{background:radial-gradient(ellipse 32% 6% at 50% 91%,#34325635 35%,transparent 100%);margin:8px 0 0}
 #head{max-height:32vh}
-.orbit{display:none}
 small{margin:4px auto 12px}
 #ranges{border-color:#c8c8e8;display:grid;grid-template-columns:1fr;gap:8px;padding:12px 0}
 #ranges label,#ranges input{grid-column:1;margin:0}
@@ -128,3 +126,45 @@ dialog .primary{background:#ff8a61;color:#161519}
  #ranges label{font-size:11px}#ranges input{width:100%;margin:7px 0}
  #results{font-size:12px}#accuracy{font-size:12px;padding:6px}
 }
+#modes,.toolbar,#refine,#poseControls{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#modes{width:min(1080px,94%);margin:18px auto 0}
+#modes button{font-weight:600;background:transparent;border-color:transparent}
+#modes button[aria-pressed=true],#axes[aria-pressed=true]{background:#252431!important;color:#fff}
+#modes button:hover{background:#e8e5fa}
+main{padding-top:16px}
+aside{max-height:calc(100vh - 32px);overflow:auto;scrollbar-width:thin}
+#expand{position:absolute;right:0;bottom:0;padding:4px 9px;font-size:19px;background:#ffffffb0}
+aside.big{width:53%}
+.big #head{max-height:53vh}
+#poseControls select{flex:1}
+#poseControls button,#poseControls select,#refine select,#layout{padding:8px 10px;font-size:13px;font-weight:500}
+details{width:100%;font-size:13px}
+summary{cursor:pointer;padding:7px 0;color:#3b375e;font-weight:600}
+details[open]{margin-bottom:13px}
+details input[type=range],#refine input[type=range]{background:#aaa9c3}
+details label{margin:10px 0;font-size:13px}
+#poseControls input{width:60%}
+#refine select{background:#eeebff;border-color:#dad5ed}
+#refine select:nth-child(2){background:#d9f3ea;border-color:#bee6dd}
+#refine label,.toolbar label{margin:0;cursor:pointer;gap:7px;font-size:13px}
+#weight{width:98px!important}
+.toolbar{margin-top:12px;gap:15px}
+.toolbar input{accent-color:var(--accent);height:16px;width:16px;margin:0}
+#layout{margin-left:auto}
+#gallery.two{grid-template-columns:repeat(2,1fr)}
+#gallery .card{min-width:0}
+#filters{margin:11px 0}
+#modelTitle{font-size:16px}
+#options .line{flex-wrap:wrap;gap:5px}
+@media(max-width:780px){
+ #modes{flex-wrap:nowrap;overflow-x:auto;margin-top:8px}
+ #modes button{padding:9px;font-size:13px;white-space:nowrap}
+ aside,aside.big{width:100%;max-height:none}
+ #poseControls,#lens{grid-column:1/-1}
+ #poseControls{margin-top:10px}
+ .big .stage,.big #ranges{grid-column:1/-1;grid-row:auto}
+ #add{font-size:12px;padding:8px}
+ .toolbar{gap:8px}
+}
+.palm{display:flex;gap:4px;flex-wrap:wrap;width:100%}
+#poseControls .palm button{font-size:11px;padding:6px;border-radius:6px}
