@@ -72,4 +72,10 @@ function drawHead(canvas,[yaw,pitch,roll],model=boneMesh,zoom=1,focal=0){
   }
  }
  ctx.putImageData(image,0,0)
+ // Reuse the exact camera basis for picking and dragging on the model.
+ const right=[xx,xy,xz],down=[yx,yy,yz]
+ return {right,down,project([x,y,z]){
+  const factor=scale/(1-focal*(zx*x+zy*y+zz*z))
+  return {x:size*.5+factor*(xx*x+xy*y+xz*z),y:size*.495+factor*(yx*x+yy*y+yz*z),factor}
+ }}
 }
