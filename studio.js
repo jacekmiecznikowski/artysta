@@ -37,7 +37,7 @@ function studio(p,index,total,session){
   const [angle,zoom,light,contrast]=controls.map(el=>+el.value)
   controls.forEach((s,i)=>s.previousElementSibling.lastChild.textContent=s.value+(i?'%':'°'))
   const flip=active('flip')?-1:1,scale=base*zoom/100
-  $('#pose').textContent='Kąt orientacyjny · '+p.pose.map((n,i)=>n*(i===1?1:flip)+'°').join(' / ')+(flip<0?' · odbicie':'')
+  $('#pose').textContent='Kąt orientacyjny · '+displayPose(p.pose.map((n,i)=>n*(i===1?1:flip)))+(flip<0?' · odbicie':'')
   ctx.resetTransform();ctx.clearRect(0,0,1100,1100)
   ctx.translate(550,550);ctx.rotate(angle*Math.PI/180);ctx.scale(scale*flip,scale);ctx.translate(-x,-y)
   ctx.filter='brightness('+light+'%) contrast('+contrast+'%)'+(active('gray')?' grayscale(1)':'')
