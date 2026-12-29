@@ -37,7 +37,7 @@ function refresh(){
   let end=50+50*s.value/s.max
   s.style.background='linear-gradient(to right,#43444b '+Math.min(50,end)+'%,#ff8a61 0 '+Math.max(50,end)+'%,#43444b 0)'
  })
- drawHead($('#head'),angles)
+ drawStudy()
  render()
 }
 function drag(el,fn){
@@ -49,17 +49,20 @@ function drag(el,fn){
  }
 }
 drag($('#head'),(x,y)=>{
- angles[0]=Math.max(-90,Math.min(90,angles[0]+Math.round(x)))
+ angles[0]=Math.max(+sliders[0].min,Math.min(+sliders[0].max,angles[0]+Math.round(x)))
  angles[1]=Math.max(-45,Math.min(45,angles[1]-Math.round(y)))
  update()
 })
-$('#reset').onclick=()=>{angles=[0,0,0];update()}
+$('#reset').onclick=()=>{resetMode(mode);angles=[0,0,0];update()}
 $('#random').onclick=()=>{
- const next=(filter===3&&custom.length?custom:portraits).filter(p=>String(p.pose)!==String(angles))
+ const next=eligible()
  if(!next.length)return
- angles=[...next[Math.floor(Math.random()*next.length)].pose]
- if(Math.random()<.5){angles[0]*=-1;angles[2]*=-1}
- update()
+ const item=next[Math.floor(Math.random()*next.length)]
+ angles=[...item.pose]
+ if(item.preset!=null){choosePreset(item.preset);joints=structuredClone(item.joints||{});if(item.fingers){fingers=[...item.fingers];spread=item.spread}}
+ if(mode===4)side=item.side||1
+ else if(Math.random()<.5){angles[0]*=-1;angles[2]*=-1}
+ panel();update()
 }
 function match(p){
  const distance=sign=>p.pose.reduce((sum,v,i)=>sum+(angles[i]-v*(i===1?1:sign))**2,0)
@@ -68,11 +71,6 @@ function match(p){
 }
 const normalize=text=>text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ł','l')
 const displayPose=([y,p,r])=>[-y,p,r].map(v=>v+'°').join(' / ')
-$('#anatomy').onclick=e=>{
- bones=!bones
- e.currentTarget.textContent=bones?'Pokaż głowę':'Pokaż czaszkę'
- update()
-}
 $('#accuracy').onchange=render
 $('#query').oninput=render
 $('#search').onsubmit=e=>{
@@ -92,7 +90,7 @@ function mark(button,p){
  }
 }
 function render(){
- $('#title').textContent=['Portrety','Ulubione','Postępy'][tab]
+ $('#title').textContent=[modes[mode],'Ulubione · '+modes[mode],'Postępy'][tab]
  $('#options').hidden=$('#add').hidden=$('#search').hidden=tab===2
  const gallery=$('#gallery')
  if(tab===2){
@@ -100,11 +98,10 @@ function render(){
   gallery.innerHTML=`<div class="wide"><h2>${historyLog.length} ukończonych rund · ${Math.floor(seconds/60)} min ${seconds%60} s</h2><p>Ostatnie ćwiczenia</p>${historyLog.slice(-10).reverse().map(e=>'<p>'+new Date(e.date).toLocaleDateString('pl')+' · '+e.seconds+' s · '+e.task+'</p>').join('')||'<p>Uruchom sesję na czas, aby zapisać pierwszą rundę.</p>'}</div>`
   return
  }
- const term=normalize($('#query').value.trim())
- const pool=[...custom,...portraits].filter(p=>normalize([p.title,p.credit,files[p.id]].join(' ')).includes(term)).filter(p=>(!tab||favorites.includes(p.id))&&(!filter||p.group===filter)).map(match).sort((a,b)=>a.d-b.d)
+ const pool=eligible().map(rankStudy).sort((a,b)=>a.score-b.score)
  const ranked=pool.filter(p=>p.d<=Number($('#accuracy').value)**2)
  $('#results').textContent=ranked.length+' z '+pool.length+'  ·  '+displayPose(angles)
- if(ranked.length && ranked.length===list.length && gallery.querySelector(".card") && ranked.every((p,i)=>p.id===list[i].id&&p.mirror===list[i].mirror)){
+ if(ranked.length && ranked.length===list.length && gallery.querySelector(".card") && ranked.every((p,i)=>p.id===list[i].id&&p.mirror===list[i].mirror&&p.turn===list[i].turn&&p.size===list[i].size)){
   gallery.querySelectorAll(".save").forEach((el,i)=>mark(el,list[i]))
   return
  }
@@ -112,12 +109,12 @@ function render(){
  gallery.replaceChildren()
  if(!list.length){
   gallery.innerHTML='<div class="wide"><h2>Brak dopasowań</h2><p></p><button>Wyczyść filtry</button></div>'
-  gallery.querySelector('p').textContent=pool.length?'Najbliższy portret różni się o około '+Math.round(Math.sqrt(pool[0].d))+'°.':'Zmień zapytanie lub wybierz inną kategorię.'
+  gallery.querySelector('p').textContent=pool.length?'Najbliższe ujęcie różni się o około '+Math.round(Math.sqrt(Math.min(...pool.map(p=>p.d))))+'°.':'Zmień zapytanie lub wybierz inną kategorię.'
   const btn=gallery.querySelector('button')
   if(pool.length)btn.textContent='Pokaż najbliższe'
   btn.onclick=()=>{
-   $('#accuracy').value='200'
-   if(!pool.length){$('#query').value='';selectTab(0)}
+   $('#accuracy').value='500'
+   if(!pool.length){$('#query').value='';facet={};refine();selectTab(0)}
    render()
   }
  }
@@ -130,7 +127,7 @@ function appendCards(gallery,start){
   const p=list[i]
   const div=document.createElement('div')
   div.className='card'
-  div.innerHTML='<button class="photo" aria-label="Otwórz portret '+(i+1)+'"></button><button class="save" data-i="heart"></button>'
+  div.innerHTML='<button class="photo" aria-label="Otwórz zdjęcie '+(i+1)+'"></button><button class="save" data-i="heart"></button>'
   div.title=(p.title||'Moje zdjęcie')+' · '+displayPose(p.pose.map((v,i)=>p.mirror&&i!==1?-v:v))
   photo(div.firstChild,p)
   div.firstChild.onclick=()=>view(list,i)
@@ -153,6 +150,7 @@ function selectTab(n,f=0){
  })
  $('#filters').replaceChildren()
  ;['Wszystkie','Kobiety','Mężczyźni','Moje zdjęcia'].forEach((name,i)=>{
+  if(mode&&i>0&&i<3)return
   const el=document.createElement('button')
   el.textContent=name;el.classList.toggle('active',i===filter)
   el.onclick=()=>selectTab(tab,i)
@@ -204,17 +202,22 @@ function view(items,index,session){
  tick();timer=setInterval(tick,100)
 }
 $('#practice').onclick=()=>{
- const pool=tab===2?portraits.map(match):list
- if(!pool.length)return show('Brak portretów','<p>Wybierz inną kategorię przed rozpoczęciem sesji.</p>')
+ const pool=tab===2?[...library,...custom].filter(p=>(p.mode||0)===mode).map(rankStudy):list
+ if(!pool.length)return show('Brak zdjęć','<p>Wybierz inną kategorię przed rozpoczęciem sesji.</p>')
  const tasks=['Gest','Proporcje','Światłocień']
  const hints=['Jedną linią zaznacz kierunek głowy i szyi. Dodaj owal i linię oczu. Pomiń detale.','Porównaj szerokość i wysokość głowy. Zaznacz oś twarzy, oczy, podstawę nosa i brodę. Sprawdź odległości siatką.','Włącz szarość. Zmruż oczy i podziel twarz na trzy plamy — światło, półton i cień.']
  show('Sesja na czas',`
  <label>Ćwiczenie<select id="task">${tasks.map(t=>'<option>'+t+'</option>').join('')}</select></label>
  <p id="hint">${hints[0]}</p>
- <label>Czas na portret<select id="duration"><option>30</option><option selected>60</option><option>120</option><option>300</option></select>sekund</label>
+ <label>Czas na szkic<select id="duration"><option>30</option><option selected>60</option><option>120</option><option>300</option></select>sekund</label>
  <label>Liczba rund<select id="count"><option>1</option><option>3</option><option selected>5</option><option>10</option></select></label>
- <p>Przygotuj szkicownik. Wylosuję portrety z bieżącego widoku (${pool.length}).</p>
+ <p>Przygotuj szkicownik. Wylosuję zdjęcia z bieżącego widoku (${pool.length}).</p>
  <div class="tools"><button class="primary" id="start">Rozpocznij sesję</button></div>`)
+ if(mode){
+  hints[0]='Zaznacz główną linię ruchu. Dodaj duże bryły i kierunki kończyn lub osi. Pomiń detale.'
+  hints[1]='Zmierz stosunek szerokości do wysokości. Porównaj skrajne punkty i odległości między nimi z siatką.'
+  $('#hint').textContent=hints[0]
+ }
  $('#task').onchange=e=>$('#hint').textContent=hints[e.target.selectedIndex]
  $('#start').onclick=()=>{
   const queue=[]
@@ -226,5 +229,5 @@ $('#practice').onclick=()=>{
  }
 }
 $('#add').onclick=importDialog
-selectTab(0);update()
+initializeModes()
 restorePhotos()
