@@ -2,17 +2,27 @@
 
 Polska pracownia do nauki rysunku inspirowana [AngleRef](https://angleref.com/). Działa lokalnie w przeglądarce bez konta, serwera i instalowania pakietów.
 
-## Artysta 1.2
+## Artysta 1.3
 
-Wybierz jeden z pięciu trybów. W każdym możesz otworzyć zdjęcie, dodać je do ulubionych, włączyć sesję na czas albo zaimportować własne zdjęcia z ustawieniem modelu. Zestaw zawiera 51 ujęć, w tym pięć zdjęć z osobnymi kadrami zwierzęcia i jego głowy.
+**Moje pozy** przechowują ustawienia modelu i kamery lokalnie w profilu przeglądarki. Ustaw model, kliknij **Zapisz pozę**, nadaj jej nazwę i wybierz zapisany podgląd, aby wrócić do ustawienia. Przycisk **PNG** pod modelem eksportuje jego widok bez osi i punktów.
+
+W trybie **Sylwetki** przeciągnij kropkę na stawie albo obróć model, przeciągając tło. Możesz też wybrać staw z listy i ustawić głębię suwakiem. Zakres edycji jest ograniczony. Manekin służy do szkicu i dopuszcza zmianę długości kończyn.
+
+**Szkicownik** w podglądzie zdjęcia otwiera drugą kartkę. Rysuj myszą, dotykiem lub rysikiem. Suwak porównania nakłada zdjęcie pod rysunkiem. Każde ujęcie ma jeden szkic, który wraca przy następnym otwarciu szkicownika. Zmiany kadru zdjęcia nie przesuwają kresek na kartce. W sesji na czas zaznacz opcję otwierania szkicownika. **Szkic PNG** zapisuje rysunek na jasnym tle bez fotografii. Narzędzie **Rysuj po zdjęciu** tworzy oddzielne tymczasowe adnotacje.
+
+Kreski i ustawienia są zapisywane lokalnie. Pamięć ma ograniczoną pojemność. Po komunikacie o braku miejsca pobierz PNG przed zamknięciem programu. Usunięcie własnego zdjęcia usuwa także jego szkic.
+
+## Tryby
+
+Wybierz jeden z pięciu trybów. W każdym możesz otworzyć zdjęcie, dodać je do ulubionych, włączyć sesję na czas albo zaimportować własne zdjęcia z ustawieniem modelu. Zestaw zawiera 81 ujęć, w tym dziesięć zdjęć z osobnymi kadrami zwierzęcia i jego głowy.
 
 | Tryb | Ujęcia | Narzędzia |
 | --- | ---: | --- |
-| Portrety | 18 | Czaszka, mimika, intensywność ekspresji, kolorystyka |
-| Sylwetki | 8 | Manekin, pięć póz i położenie ośmiu stawów w trzech osiach |
-| Głowy zwierząt | 8 | Poglądowa czaszka psowatych i filtr gatunków |
-| Zwierzęta | 8 | Czworonóg w czterech pozach, gatunek i pozycja |
-| Dłonie | 9 | Strona, jedenaście ustawień, zgięcie pięciu palców, rozstaw i kierunek |
+| Portrety | 24 | Czaszka, mimika, intensywność ekspresji, kolorystyka |
+| Sylwetki | 15 | Manekin, dziewięć póz i położenie ośmiu stawów w trzech osiach |
+| Głowy zwierząt | 13 | Poglądowa czaszka psowatych i filtr gatunków |
+| Zwierzęta | 15 | Czworonóg w czterech pozach, gatunek i pozycja |
+| Dłonie | 14 | Strona, jedenaście ustawień, zgięcie pięciu palców, rozstaw i kierunek |
 
 **Osie** nakładają linie pomocnicze. Ogniskowa zmienia perspektywę samego modelu. Suwak **Kąt – Poza** ustala priorytet sortowania. Wybór ustawienia modelu zmienia kolejność wyników, a filtr nad galerią ogranicza je do wybranej kategorii. Dla części gestów w galerii są tylko przybliżone przykłady. Pozy są orientacyjne i opisane ręcznie. Model zwierzęcia pozwala porównać kierunek patrzenia i sylwetkę różnych gatunków, nie odwzorowuje anatomii każdego z nich.
 
@@ -42,7 +52,7 @@ Włącz **Rysuj** i zaznacz oś twarzy, linię oczu i kierunek żuchwy. Wyłącz
 
 ## Zdjęcia i prywatność
 
-- W zestawie jest 46 fotografii z Wikimedia Commons, w tym [NASA S83-32822](https://commons.wikimedia.org/wiki/File:S83-32822.jpg). Nazwy plików, autorzy lub zbiory, kadry i orientacyjne kąty znajdują się w [catalog.js](catalog.js) i [subjects.js](subjects.js). Przycisk źródła otwiera kartę oryginału z informacjami o prawach. Lokalne kopie WebP mają zmniejszoną rozdzielczość.
+- W zestawie jest 71 fotografii z Wikimedia Commons, w tym [NASA S83-32822](https://commons.wikimedia.org/wiki/File:S83-32822.jpg). Nazwy plików, autorzy lub zbiory, kadry i orientacyjne kąty znajdują się w [catalog.js](catalog.js), [subjects.js](subjects.js) i [additions.js](additions.js). Przycisk źródła otwiera kartę oryginału z informacjami o prawach. Lokalne kopie WebP mają zmniejszoną rozdzielczość.
 - Dopasowanie porównuje trzy kąty opisane ręcznie, uwzględniając też lustrzane odbicie. Przy skrajnych pozach różnica może być duża. Model jest uproszczoną bryłą do nauki kierunków.
 - Przed dodaniem własnego zdjęcia ustaw odpowiadającą mu pozę. Zdjęcia, ulubione i historia pozostają w pamięci lokalnej przeglądarki. Limit pamięci zależy od przeglądarki. Przeniesienie folderu lub wyczyszczenie danych może spowodować utratę zapisów.
 
