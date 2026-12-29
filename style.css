@@ -198,3 +198,6 @@ dialog.large.drawing{width:98%;max-width:1750px}
 }
 @media(max-width:600px){.drawing .workspace{display:block}.drawing .frame,#pad{width:min(100%,42vh)}}
 #sheetFrame{position:relative;overflow:hidden;border-radius:12px}
+.coverage{display:grid;grid-template-columns:minmax(108px,1fr) 2fr 68px;align-items:center;gap:12px;font-variant-numeric:tabular-nums;margin:12px 0}
+.coverage progress{width:100%;accent-color:var(--accent)}
+#scope{font-size:13px;padding:7px}
