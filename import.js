@@ -110,7 +110,7 @@ function importDialog(){
   }
   if(added){
    $('#query').value='';$('#accuracy').value='500'
-   if(category===activeMode())selectTab(0,3)
+   if(category===activeMode()){facet={};$('#scope').value='';refine();selectTab(0,3)}
   }
   if(!input.isConnected||!modal.open)return
   status.textContent='Dodano '+added+' z '+batch.length+'. Pominięto '+skipped+'.'+(failed?' Brak dostępu do pamięci lokalnej lub miejsca na dysku.':'')
