@@ -53,80 +53,103 @@ for(const s of [-1,1]){
  })
 }
 surface(5,32,(i,a)=>[Math.sin(a)*[.46,.46,.49,.62,.89][i],[.22,.87,1.19,1.42,1.56][i],Math.cos(a)*[.51,.49,.51,.58,.67][i]-.24+.08*i/4])
-// A separate study mesh with recessed orbits, nasal aperture and dental arches.
-const headMesh=mesh.splice(0)
-const cranium=skull.filter(s=>s[0]<.67)
-surface(cranium.length,92,(r,a)=>{
- const [y,w,f,b]=cranium[r],c=Math.cos(a)
- let x=w*Math.sin(a),z=(b+f)/2+c*(f-b)/2
- const u=Math.abs(x)
- if(y>.25){
-  const narrow=Math.min(1,(y-.25)*4)
-  x*=1-.39*narrow
-  z+=narrow*(.35-.46*c)
-  if(c<0)z+=narrow*.12
- }
- if(c>0){
-  const eye=Math.hypot((u-.34)/.226,(y+.004)/.183)
-  const nose=Math.hypot(u/(.105+.14*(y-.18)),(y-.275)/.15)
-  z+=c*(.12*bell(eye-1,.24)-.41/(1+Math.exp((eye-.91)*19))
-   +.19*bell(u,.115)*bell(y-.06,.14)-.30/(1+Math.exp((nose-.9)*18))
-   +.17*bell(u-.56,.14)*bell(y-.185,.1)
-   -.125*bell(u-.64,.13)*bell(y+.13,.28))
- }
- return [x,y,z]
-})
-// Mandible curves upward towards the two hinges.
-surface(53,16,(r,a)=>{
- const u=(r-26)/26,k=Math.abs(u), hinge=Math.max(0,(k-.72)/.28)
- const angle=u*1.58
- const width=.062+.035*Math.cos(angle)
- return [(.54+width*Math.sin(a))*Math.sin(angle),
-  .85-.10*k-.55*hinge+.12*Math.cos(a),
-  .72-.89*k**2+width*Math.sin(a)*Math.cos(angle)+hinge*.10*Math.sin(a)]
-})
-for(const lower of [false,true])for(let i=-6;i<6;i++){
- const a=(i+.5)*.216
- surface(8,10,(r,t)=>{
-  const v=r/7*Math.PI, radius=Math.sin(v)**.36
-  return [.435*Math.sin(a)+.049*radius*Math.cos(t),
-   (lower?.666:.547)+.062*Math.cos(v),
-   .345+.45*Math.cos(a)+.052*radius*Math.sin(t)]
- })
-}
-const boneMesh=mesh.splice(0)
-mesh.push(...headMesh)
 let bones=true
-function drawHead(canvas,[yaw,pitch,roll]){
- const size=canvas.width=canvas.height=840,ctx=canvas.getContext('2d')
- const rotate=(a,b,t)=>[a*Math.cos(t)-b*Math.sin(t),a*Math.sin(t)+b*Math.cos(t)]
- const rad=Math.PI/180, cache=new Map()
- function project(point){
-  if(cache.has(point))return cache.get(point)
-  let [x,y,z]=point
-  ;[x,z]=rotate(x,z,-yaw*rad)
-  ;[y,z]=rotate(y,z,pitch*rad)
-  ;[x,y]=rotate(x,y,roll*rad)
-  cache.set(point,[x,y,z])
-  return [x,y,z]
- }
- const faces=(bones?boneMesh:mesh).map(tri=>{
-  const [a,b,c]=tri.map(project)
-  const [x,y,z]=b.map((v,i)=>v-a[i]),[u,v,w]=c.map((v,i)=>v-a[i])
-  let l=y*w-z*v,m=z*u-x*w,n=x*v-y*u
-  const light=(-.52*l-.74*m+.43*n)/(Math.sign(n)*Math.hypot(l,m,n)||1)
-  let tone=Math.round(115+126*Math.max(0,light)+35*Math.min(0,light))
-  if(bones&&tri[0][2]>.18&&tri[0][2]<.62&&tri[0][1]<.41){
-   const [x,y,z]=tri[0]
-   if(Math.hypot((Math.abs(x)-.34)/.23,y/.19)<1||Math.hypot(x/.12,(y-.27)/.16)<1)tone*=.42
+function loadSculpt(){
+ const bytes=Uint8Array.from(atob(boneData),ch=>ch.charCodeAt(0))
+ const n=new DataView(bytes.buffer).getUint32(0,true)
+ const pos=new Int16Array(bytes.buffer,4,n*3)
+ const normals=new Int8Array(bytes.buffer,4+6*n,3*n)
+ const quads=new Uint16Array(bytes.buffer,4+10*n)
+ const vertices=new Float32Array(2*n*7),indices=new Uint32Array(3*quads.length)
+ let k=0
+ for(const sign of [1,-1]){
+  const offset=sign===1?0:n
+  for(let i=0;i<n;i++){
+   let j=(offset+i)*7
+   for(let axis=0;axis<3;axis++){
+    const mult=axis?1:sign
+    vertices[j+axis]=mult*pos[3*i+axis]/16000
+    vertices[j+3+axis]=mult*normals[3*i+axis]/127
+   }
+   vertices[j+6]=bytes[4+n*9+i]/255
   }
-  return {a,b,c,tone,d:a[2]+b[2]+c[2]}
- })
- ctx.translate(size/2,size*.46)
- faces.sort((a,b)=>a.d-b.d).forEach(({a,b,c,tone:t})=>{
-  ctx.fillStyle=ctx.strokeStyle='rgb('+t+','+(t*.967)+','+(t*.91)+')'
-  ctx.beginPath()
-  for(const [x,y] of [a,b,c])ctx.lineTo(x*267,y*267)
-  ctx.closePath();ctx.fill();ctx.stroke()
- })
+  for(let i=0;i<quads.length;i+=4)
+   for(const a of [0,1,2,0,2,3])indices[k++]=offset+quads[i+a]
+ }
+ return {vertices,indices}
+}
+const boneMesh=loadSculpt()
+// Average the normals shared by triangles on the portrait model.
+function smoothHead(){
+ const map=new Map(),vertices=[],indices=[]
+ for(const face of mesh){
+  const [a,b,c]=face
+  const [x,y,z]=b.map((v,i)=>v-a[i]),[u,v,w]=c.map((v,i)=>v-a[i])
+  for(const p of face){
+   if(!map.has(p)){
+    map.set(p,vertices.length/7)
+    vertices.push(...p,0,0,0,1)
+   }
+   const i=map.get(p)
+   indices.push(i)
+   vertices[i*7+3]+=y*w-z*v
+   vertices[i*7+4]+=z*u-x*w
+   vertices[i*7+5]+=x*v-y*u
+  }
+ }
+ for(let i=3;i<vertices.length;i+=7){
+  const len=Math.hypot(vertices[i],vertices[i+1],vertices[i+2])||1
+  for(let j=0;j<3;j++)vertices[i+j]/=len
+ }
+ return {vertices:new Float32Array(vertices),indices:new Uint32Array(indices)}
+}
+const faceMesh=smoothHead()
+const size3D=540, depth=new Float32Array(size3D**2)
+const screen=new Float32Array(Math.max(boneMesh.vertices.length,faceMesh.vertices.length)/7*4)
+function drawHead(canvas,[yaw,pitch,roll]){
+ const size=size3D
+ if(canvas.width!==size||canvas.height!==size)canvas.width=canvas.height=size
+ const ctx=canvas.getContext('2d'),image=ctx.createImageData(size,size),pixels=image.data
+ depth.fill(-Infinity)
+ const {vertices,indices}=bones?boneMesh:faceMesh
+ const rad=Math.PI/180
+ const c=Math.cos(yaw*rad),s=Math.sin(yaw*rad),p=Math.cos(pitch*rad),q=Math.sin(pitch*rad)
+ const r=Math.cos(roll*rad),t=Math.sin(roll*rad),scale=size*(bones?.375:.319)
+ const xx=r*c-t*q*s,xy=-t*p,xz=r*s+t*q*c
+ const yx=t*c+r*q*s,yy=r*p,yz=t*s-r*q*c
+ const zx=-p*s,zy=q,zz=p*c
+ for(let i=0,j=0;i<vertices.length;i+=7,j+=4){
+  const x=vertices[i],y=vertices[i+1]+(bones?.10:-.12),z=vertices[i+2]
+  screen[j]=size*.5+scale*(xx*x+xy*y+xz*z)
+  screen[j+1]=size*.495+scale*(yx*x+yy*y+yz*z)
+  screen[j+2]=zx*x+zy*y+zz*z
+  const a=vertices[i+3],b=vertices[i+4],d=vertices[i+5]
+  const nx=xx*a+xy*b+xz*d,ny=yx*a+yy*b+yz*d,nz=zx*a+zy*b+zz*d
+  const light=-.45*nx-.73*ny+.51*nz
+  const rim=Math.max(0,.63*nx-.72*ny-.4*nz)
+  screen[j+3]=(102+134*Math.max(0,light)+35*Math.min(0,light)+32*rim**3+16*Math.max(0,light)**12)*vertices[i+6]
+ }
+ for(let i=0;i<indices.length;i+=3){
+  const a=4*indices[i],b=4*indices[i+1],d=4*indices[i+2]
+  const x=screen[a],y=screen[a+1],z=screen[a+2],color=screen[a+3]
+  const u=screen[b]-x,v=screen[b+1]-y,h=screen[d]-x,k=screen[d+1]-y
+  const det=u*k-v*h
+  if(Math.abs(det)<.00001)continue
+  const left=Math.max(0,Math.ceil(x+Math.min(0,u,h))),right=Math.min(size-1,x+Math.max(0,u,h))
+  const top=Math.max(0,Math.ceil(y+Math.min(0,v,k))),bottom=Math.min(size-1,y+Math.max(0,v,k))
+  for(let row=top;row<=bottom;row++){
+   for(let col=left;col<=right;col++){
+    const m=((col-x)*k-(row-y)*h)/det,n=((row-y)*u-(col-x)*v)/det
+    if(m<0||n<0||m+n>1)continue
+    const index=row*size+col
+    const front=z+m*(screen[b+2]-z)+n*(screen[d+2]-z)
+    if(front<=depth[index])continue
+    depth[index]=front
+    const tone=color+m*(screen[b+3]-color)+n*(screen[d+3]-color)
+    const j=index*4
+    pixels[j]=tone+5;pixels[j+1]=tone*.972+3;pixels[j+2]=tone*.892+4;pixels[j+3]=255
+   }
+  }
+ }
+ ctx.putImageData(image,0,0)
 }
