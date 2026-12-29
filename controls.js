@@ -58,6 +58,7 @@ function resetMode(n){
  mode=n;facet={};angles=[[ -32,10,3],[-25,0,0],[-46,0,0],[-60,0,0],[0,0,0]][mode]
  side=1;choosePreset(0)
  $('#modelTitle').textContent=models[mode]
+ $('#dragHint').textContent=mode===1?'Przesuń punkt lub przeciągnij tło, aby obrócić':'Przeciągnij, aby obrócić'
  $('#query').value=''
  $('#query').placeholder=['Szukaj osoby lub źródła…','Szukaj pozy lub osoby…','Szukaj gatunku…','Szukaj gatunku lub pozy…','Szukaj gestu…'][mode]
  $('#query').setAttribute('aria-label',$('#query').placeholder)
@@ -85,7 +86,7 @@ function refine(){
   selector('Intensywność','intensity',['Subtelna','Umiarkowana','Wyrazista'].map(v=>[v,v]))
   selector('Kolorystyka','color',[['Kolor','kolor'],['Monochromatyczne','monochromatyczne']])
  }
- if(mode===2||mode===3)selector('Gatunek','title',studies.filter(p=>p.mode===mode).map(p=>[p.title,p.title]))
+ if(mode===2||mode===3)selector('Gatunek','title',[...new Set(studies.filter(p=>p.mode===mode).map(p=>p.title))].sort((a,b)=>a.localeCompare(b,"pl")).map(v=>[v,v]))
  if(presetNames[mode].length){
   selector(mode===4?'Każdy gest':'Wszystkie pozy','preset',presetNames[mode].map((v,i)=>[v,i]))
   const label=document.createElement('label')
@@ -134,13 +135,14 @@ function panel(){
   slider('Rozstaw',spread,0,100,v=>spread=v)
  }else{
   const joint=document.createElement('select')
+  joint.id='jointSelect'
   joint.setAttribute('aria-label','Staw')
   jointNames.forEach((v,i)=>joint.add(new Option(v,i)))
   details.append(joint)
   joint.onchange=()=>{
    details.querySelectorAll('label').forEach(el=>el.remove())
-   const point=joints[joint.value]??=[0,0,0]
-   ;['Poziom','Pion','Głębia'].forEach((name,i)=>slider(name,point[i]*100,-45,45,v=>point[i]=v/100))
+   const point=joints[joint.value]??[0,0,0]
+   ;['Poziom','Pion','Głębia'].forEach((name,i)=>slider(name,point[i]*100,-45,45,v=>{point[i]=v/100;joints[joint.value]=point}))
   }
   joint.onchange()
  }
@@ -150,7 +152,8 @@ function drawStudy(){
  $('#mm').textContent=f===121?'Orto':f+' mm'
  $('#percent').textContent=z+'%'
  const model=mode===0?boneMesh:mode===2?canine:makeRig(mode,preset,fingers,spread,side,joints)
- drawHead(canvas,angles,model,z/100,f===121?0:7/f)
+ const camera=drawHead(canvas,angles,model,z/100,f===121?0:7/f)
+ if(mode===1)drawHandles(canvas,camera)
  if(!axes)return
  const ctx=canvas.getContext('2d')
  ctx.save();ctx.translate(270,270);ctx.rotate(angles[2]*Math.PI/180)
@@ -186,5 +189,6 @@ function initializeModes(){
   const two=$('#gallery').classList.toggle('two')
   $('#layout').textContent=two?'2 kolumny':'3 kolumny'
  }
+ setupShelf()
  resetMode(0)
 }
