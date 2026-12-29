@@ -53,6 +53,50 @@ for(const s of [-1,1]){
  })
 }
 surface(5,32,(i,a)=>[Math.sin(a)*[.46,.46,.49,.62,.89][i],[.22,.87,1.19,1.42,1.56][i],Math.cos(a)*[.51,.49,.51,.58,.67][i]-.24+.08*i/4])
+// A separate study mesh with recessed orbits, nasal aperture and dental arches.
+const headMesh=mesh.splice(0)
+const cranium=skull.filter(s=>s[0]<.67)
+surface(cranium.length,92,(r,a)=>{
+ const [y,w,f,b]=cranium[r],c=Math.cos(a)
+ let x=w*Math.sin(a),z=(b+f)/2+c*(f-b)/2
+ const u=Math.abs(x)
+ if(y>.25){
+  const narrow=Math.min(1,(y-.25)*4)
+  x*=1-.39*narrow
+  z+=narrow*(.35-.46*c)
+  if(c<0)z+=narrow*.12
+ }
+ if(c>0){
+  const eye=Math.hypot((u-.34)/.226,(y+.004)/.183)
+  const nose=Math.hypot(u/(.105+.14*(y-.18)),(y-.275)/.15)
+  z+=c*(.12*bell(eye-1,.24)-.41/(1+Math.exp((eye-.91)*19))
+   +.19*bell(u,.115)*bell(y-.06,.14)-.30/(1+Math.exp((nose-.9)*18))
+   +.17*bell(u-.56,.14)*bell(y-.185,.1)
+   -.125*bell(u-.64,.13)*bell(y+.13,.28))
+ }
+ return [x,y,z]
+})
+// Mandible curves upward towards the two hinges.
+surface(53,16,(r,a)=>{
+ const u=(r-26)/26,k=Math.abs(u), hinge=Math.max(0,(k-.72)/.28)
+ const angle=u*1.58
+ const width=.062+.035*Math.cos(angle)
+ return [(.54+width*Math.sin(a))*Math.sin(angle),
+  .85-.10*k-.55*hinge+.12*Math.cos(a),
+  .72-.89*k**2+width*Math.sin(a)*Math.cos(angle)+hinge*.10*Math.sin(a)]
+})
+for(const lower of [false,true])for(let i=-6;i<6;i++){
+ const a=(i+.5)*.216
+ surface(8,10,(r,t)=>{
+  const v=r/7*Math.PI, radius=Math.sin(v)**.36
+  return [.435*Math.sin(a)+.049*radius*Math.cos(t),
+   (lower?.666:.547)+.062*Math.cos(v),
+   .345+.45*Math.cos(a)+.052*radius*Math.sin(t)]
+ })
+}
+const boneMesh=mesh.splice(0)
+mesh.push(...headMesh)
+let bones=true
 function drawHead(canvas,[yaw,pitch,roll]){
  const size=canvas.width=canvas.height=840,ctx=canvas.getContext('2d')
  const rotate=(a,b,t)=>[a*Math.cos(t)-b*Math.sin(t),a*Math.sin(t)+b*Math.cos(t)]
@@ -66,12 +110,16 @@ function drawHead(canvas,[yaw,pitch,roll]){
   cache.set(point,[x,y,z])
   return [x,y,z]
  }
- const faces=mesh.map(tri=>{
+ const faces=(bones?boneMesh:mesh).map(tri=>{
   const [a,b,c]=tri.map(project)
   const [x,y,z]=b.map((v,i)=>v-a[i]),[u,v,w]=c.map((v,i)=>v-a[i])
   let l=y*w-z*v,m=z*u-x*w,n=x*v-y*u
   const light=(-.52*l-.74*m+.43*n)/(Math.sign(n)*Math.hypot(l,m,n)||1)
-  const tone=Math.round(115+126*Math.max(0,light)+35*Math.min(0,light))
+  let tone=Math.round(115+126*Math.max(0,light)+35*Math.min(0,light))
+  if(bones&&tri[0][2]>.18&&tri[0][2]<.62&&tri[0][1]<.41){
+   const [x,y,z]=tri[0]
+   if(Math.hypot((Math.abs(x)-.34)/.23,y/.19)<1||Math.hypot(x/.12,(y-.27)/.16)<1)tone*=.42
+  }
   return {a,b,c,tone,d:a[2]+b[2]+c[2]}
  })
  ctx.translate(size/2,size*.46)
