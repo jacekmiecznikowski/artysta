@@ -43,6 +43,7 @@ function refresh(){
 function drag(el,fn){
  el.onpointerdown=e=>{
   el.setPointerCapture(e.pointerId)
+  if(mode===1&&pickJoint(el,e))return
   let x=e.clientX,y=e.clientY
   el.onpointermove=p=>{fn(p.clientX-x,p.clientY-y);x=p.clientX;y=p.clientY}
   el.onlostpointercapture=()=>el.onpointermove=null
@@ -121,6 +122,13 @@ function render(){
  if(list.length)appendCards(gallery,0)
  icons()
 }
+function updateBadge(div,p){
+ const old=div.querySelector('.sketched')
+ if(!loadBook(p.id).lines.length){old?.remove();return}
+ if(old)return
+ const badge=document.createElement('span')
+ badge.className='sketched';badge.textContent='Szkic';div.append(badge)
+}
 function appendCards(gallery,start){
  const end=Math.min(start+36,list.length)
  for(let i=start;i<end;i++){
@@ -132,6 +140,7 @@ function appendCards(gallery,start){
   photo(div.firstChild,p)
   div.firstChild.onclick=()=>view(list,i)
   mark(div.lastChild,p)
+  updateBadge(div,p)
   gallery.append(div)
  }
  if(end<list.length){
@@ -159,10 +168,11 @@ function selectTab(n,f=0){
  render()
 }
 const modal=$('#modal')
-let timer
-modal.onclose=()=>clearInterval(timer)
+let timer,finishSketch
+modal.onclose=()=>{finishSketch?.();finishSketch=null;clearInterval(timer);modal.classList.remove('drawing');if(tab!==2)document.querySelectorAll('#gallery .card').forEach((el,i)=>updateBadge(el,list[i]))}
 function show(heading,html){
- modal.classList.remove("large")
+ finishSketch?.();finishSketch=null
+ modal.classList.remove("large","drawing")
  clearInterval(timer)
  $('article').innerHTML=`<div class="line"><h2>${heading}</h2><button id="close" aria-label="Zamknij" data-i="close"></button></div>${html}`
  $('#close').onclick=()=>modal.close()
@@ -178,7 +188,7 @@ function view(items,index,session){
   $('#prev').onclick=()=>next(-1);$('#next').onclick=()=>next(1)
   if(!p.source)$("#remove").onclick=async()=>{
    if(!confirm('Usunąć zdjęcie z aplikacji?'))return
-   try{await forgetPhoto(p)}catch{alert("Nie można usunąć zdjęcia.");return}
+   try{await forgetPhoto(p);forgetBook(p.id)}catch{alert("Nie można usunąć zdjęcia.");return}
    favorites=favorites.filter(id=>id!==p.id)
    write("favorites",favorites);modal.close();render()
   }
@@ -194,7 +204,7 @@ function view(items,index,session){
   last=now
   $('#time').textContent=Math.ceil(left/1000)+' s'
   if(left>0)return
-  historyLog.push({...session,date:Date.now()});write('sessions',historyLog)
+  historyLog.push({...session,date:Date.now(),photo:p.id,mode});write('sessions',historyLog)
   if(tab===2)render()
   if(index+1<items.length)next(1)
   else show('Koniec sesji',`<p>Ukończone rundy: ${items.length}. Czas rysowania: ${items.length*session.seconds} s. Porównaj szkice i wybierz jeden element do poprawy przy kolejnym podejściu.</p>`)
@@ -211,7 +221,8 @@ $('#practice').onclick=()=>{
  <p id="hint">${hints[0]}</p>
  <label>Czas na szkic<select id="duration"><option>30</option><option selected>60</option><option>120</option><option>300</option></select>sekund</label>
  <label>Liczba rund<select id="count"><option>1</option><option>3</option><option selected>5</option><option>10</option></select></label>
- <p>Przygotuj szkicownik. Wylosuję zdjęcia z bieżącego widoku (${pool.length}).</p>
+ <label>Otwórz szkicownik obok zdjęcia <input id="usePad" type="checkbox"></label>
+ <p>Wylosuję zdjęcia z bieżącego widoku (${pool.length}).</p>
  <div class="tools"><button class="primary" id="start">Rozpocznij sesję</button></div>`)
  if(mode){
   hints[0]='Zaznacz główną linię ruchu. Dodaj duże bryły i kierunki kończyn lub osi. Pomiń detale.'
@@ -225,7 +236,7 @@ $('#practice').onclick=()=>{
    const bag=pool.slice()
    while(bag.length&&queue.length<+$('#count').value)queue.push(...bag.splice(Math.floor(Math.random()*bag.length),1))
   }
-  view(queue,0,{seconds:+$('#duration').value,task:$('#task').value})
+  view(queue,0,{sketch:$('#usePad').checked,seconds:+$('#duration').value,task:$('#task').value})
  }
 }
 $('#add').onclick=importDialog
