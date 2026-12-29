@@ -7,7 +7,10 @@ vm.runInNewContext(combined.split('const $=')[0]+
  `
  assert.equal(images.length,18)
  assert.equal(new Set(files).size,18)
- for(const p of portraits){
+ assert.equal(library.length,51)
+ assert.equal(new Set(library.map(p=>p.id)).size,51)
+ assert.equal(new Set(library.map(p=>p.source)).size,46)
+ for(const p of library){
   const bytes=Buffer.from(p.src.split(',')[1],'base64')
   assert.equal(bytes.toString('ascii',8,12),'WEBP')
   assert.equal(bytes.readUInt32LE(4)+8,bytes.length)
@@ -20,9 +23,20 @@ vm.runInNewContext(combined.split('const $=')[0]+
  assert.ok(boneMesh.vertices.every(Number.isFinite))
  assert.ok(boneMesh.indices.every(i=>i*7<boneMesh.vertices.length))
  assert.ok(boneMesh.indices.length>300000)
- assert.ok(mesh.every(t=>t.flat().every(Number.isFinite)))
- console.log('OK: 18 photos, file sizes, source links, pose distances, mirror symmetry and finite mesh')
- `,{assert,Buffer,console,atob})
+ for(const m of [1,3,4]){
+  mode=m
+  for(let i=0;i<presetNames[m].length;i++){
+   choosePreset(i)
+   const result=makeRig(mode,preset,fingers,spread,side,joints)
+   assert.ok(result.vertices.length>0&&result.vertices.every(Number.isFinite))
+   assert.ok(result.indices.every(v=>v*7<result.vertices.length))
+   assert.equal(poseCost(capturePose()),0)
+  }
+ }
+ assert.ok(canine.vertices.every(Number.isFinite))
+ assert.ok(canine.indices.every(i=>i*7<canine.vertices.length))
+ console.log('OK: 46 photos, 51 studies, file sizes, source links, pose distances, mirror symmetry and finite mesh')
+ `,{assert,Buffer,console,atob,structuredClone})
 const estimate=vm.runInNewContext(fs.readFileSync('import.js','utf8')+'\nestimatePose')
 assert.equal(estimate({},500,500),null)
 for(const [yaw,pitch,roll] of [[-32,10,3],[0,0,0],[62,-20,15]]){
