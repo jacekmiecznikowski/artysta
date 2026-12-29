@@ -17,7 +17,21 @@ vm.runInNewContext(combined.split('const $=')[0]+
   assert.equal(match(p).d,0)
   assert.ok(p.source.startsWith('https://commons.wikimedia.org/'))
  }
- assert.ok(boneMesh.every(t=>t.flat().every(Number.isFinite)))
+ assert.ok(boneMesh.vertices.every(Number.isFinite))
+ assert.ok(boneMesh.indices.every(i=>i*7<boneMesh.vertices.length))
+ assert.ok(boneMesh.indices.length>300000)
  assert.ok(mesh.every(t=>t.flat().every(Number.isFinite)))
  console.log('OK: 18 photos, file sizes, source links, pose distances, mirror symmetry and finite mesh')
- `,{assert,Buffer,console})
+ `,{assert,Buffer,console,atob})
+const estimate=vm.runInNewContext(fs.readFileSync('import.js','utf8')+'\nestimatePose')
+assert.equal(estimate({},500,500),null)
+for(const [yaw,pitch,roll] of [[-32,10,3],[0,0,0],[62,-20,15]]){
+ const [y,p,r]=[yaw,pitch,roll].map(v=>Math.PI*v/180)
+ const m=new Float32Array(16)
+ m[2]=-Math.sin(y)*Math.cos(p);m[10]=Math.cos(y)*Math.cos(p)
+ m[4]=Math.sin(r)*Math.cos(p);m[5]=Math.cos(r)*Math.cos(p);m[6]=Math.sin(p)
+ const result=estimate({facialTransformationMatrixes:[{data:m}],faceLandmarks:[[{x:.3,y:.2},{x:.7,y:.8}]]},400,500)
+ assert.equal(result.pose.join(),[yaw,pitch,roll].join())
+ assert.ok(result.size>0)
+}
+console.log('OK: pose extraction on synthetic matrices')
