@@ -16,14 +16,20 @@ function photo(el,p){
    const left=Math.max(0,Math.min(p.x-size/2,img.naturalWidth-size))
    const top=Math.max(0,Math.min(p.cy-size/2,img.naturalHeight-size))
    img.style.cssText='width:'+img.naturalWidth*100/size+'%;left:'+-left*100/size+'%;top:'+-top*100/size+'%'
+   img.style.transformOrigin=(left+size/2)*100/img.naturalWidth+'% '+(top+size/2)*100/img.naturalHeight+'%'
+  }else{
+   img.style.height='100%';img.style.objectFit='contain'
   }
+  img.style.transform='rotate('+(p.turn||0)+'deg) scaleX('+(p.mirror?-1:1)+')'
  }
  loadPhoto(img,p)
  el.append(img)
- el.style.transform=p.mirror?'scaleX(-1)':''
 }
 function studio(p,index,total,session){
- const original=p.source?`<p>${p.credit} · ${p.rights}</p><p><a href="${p.source}" target="_blank" rel="noopener">Otwórz źródło ↗</a></p>`:''
+ const license=p.rights?.match(/^CC (BY(?:-SA)?) ([0-9.]+)$/)
+ const href=license?'https://creativecommons.org/licenses/'+license[1].toLowerCase()+'/'+license[2]+'/':p.rights==='CC0'?'https://creativecommons.org/publicdomain/zero/1.0/':''
+ const terms=href?'<a target="_blank" rel="noopener" href="'+href+'">'+p.rights+'</a>':p.rights
+ const original=p.source?`<p>${p.credit} · ${terms}</p><p>WebP · podgląd z możliwym kadrowaniem i odbiciem</p><p><a href="${p.source}" target="_blank" rel="noopener">Otwórz źródło ↗</a></p>`:''
  show(session?session.task+' · '+(index+1)+' / '+total:p.title||'Moje zdjęcie',`
  <div class="workspace"><div class="frame"><canvas width="1100" height="1100"></canvas></div>
  <div class="panel">
@@ -71,11 +77,11 @@ function studio(p,index,total,session){
   controls.forEach(el=>el.value=el.defaultValue)
   document.querySelectorAll('.panel .active:not(#save)').forEach(el=>el.classList.remove('active'))
   $('#flip').classList.toggle('active',!!p.mirror)
-  frame.classList.remove('lattice');position(!p.size)
+  $('#angle').value=p.turn||0;frame.classList.remove('lattice');position(!p.size)
  }
  img.onload=restore;loadPhoto(img,p)
  controls.forEach(el=>el.oninput=paint)
- $('#full').onclick=()=>position(true)
+ $('#full').onclick=()=>{$('#angle').value=0;position(true)}
  $('#restore').onclick=restore
  $('#undo').onclick=()=>{paths.pop();paint()}
  $("#export").onclick=()=>{
