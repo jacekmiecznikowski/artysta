@@ -3,7 +3,7 @@ const resources=[...fs.readFileSync('index.html','utf8').matchAll(/script src="(
 const combined=resources.join('\n')
 new vm.Script(combined)
 vm.runInNewContext(combined.split('const $=')[0]+
- '\nlet angles;'+combined.slice(combined.indexOf('function match('),combined.indexOf('function mark('))+
+ '\nlet angles;'+combined.slice(combined.indexOf('function match('),combined.indexOf('const normalize='))+
  `
  assert.equal(images.length,18)
  assert.equal(new Set(files).size,18)
@@ -17,6 +17,7 @@ vm.runInNewContext(combined.split('const $=')[0]+
   assert.equal(match(p).d,0)
   assert.ok(p.source.startsWith('https://commons.wikimedia.org/'))
  }
+ assert.ok(boneMesh.every(t=>t.flat().every(Number.isFinite)))
  assert.ok(mesh.every(t=>t.flat().every(Number.isFinite)))
  console.log('OK: 18 photos, file sizes, source links, pose distances, mirror symmetry and finite mesh')
  `,{assert,Buffer,console})
