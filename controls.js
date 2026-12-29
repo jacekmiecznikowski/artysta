@@ -32,10 +32,37 @@ function poseCost(p){
  if(mode===3)return p.preset===preset?0:80
  return 0
 }
+function roundCounts(log){
+ const counts=new Map()
+ for(const entry of log)if(entry.photo!=null)counts.set(entry.photo,(counts.get(entry.photo)||0)+1)
+ return counts
+}
+function practiceQueue(pool,count,log,prioritize){
+ const counts=roundCounts(log)
+ const queue=[]
+ while(pool.length&&queue.length<count){
+  const bag=pool.slice()
+  while(bag.length&&queue.length<count){
+   const choices=bag.length>1?bag.filter(p=>p.id!==queue.at(-1)?.id):bag
+   const score=p=>counts.get(p.id)||0
+   const min=prioritize?Math.min(...choices.map(score)):0
+   const tied=prioritize?choices.filter(p=>score(p)===min):choices
+   const item=tied[Math.floor(Math.random()*tied.length)]
+   bag.splice(bag.indexOf(item),1)
+   queue.push(item)
+  }
+ }
+ return queue
+}
 function eligible(){
+ const scope=$('#scope').value
+ const counts=roundCounts(historyLog)
  const term=normalize($('#query').value.trim())
  return [...custom,...library].filter(p=>{
   if((p.mode||0)!==mode||tab===1&&!favorites.includes(p.id)||filter&&filter!==p.group)return false
+  if(scope==='fresh'&&p.release!==14)return false
+  if(scope==='unseen'&&counts.has(p.id)||scope==='done'&&!counts.has(p.id))return false
+  if(scope==='drawn'&&!loadBook(p.id).lines.length)return false
   if(!Object.entries(facet).every(([key,v])=>!v||String(p[key])===v))return false
   return normalize([p.title,p.credit,files[p.id],p.expression,p.color,presetNames[mode][p.preset]].join(' ')).includes(term)
  })
@@ -55,6 +82,7 @@ function rankStudy(item){
  return p
 }
 function resetMode(n){
+ $('#scope').value=''
  mode=n;facet={};angles=[[ -32,10,3],[-25,0,0],[-46,0,0],[-60,0,0],[0,0,0]][mode]
  side=1;choosePreset(0)
  $('#modelTitle').textContent=models[mode]
