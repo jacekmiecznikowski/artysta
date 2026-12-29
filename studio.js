@@ -1,3 +1,11 @@
+function loadPhoto(img,p){
+ if(!p.blob){img.src=p.src;return}
+ const url=URL.createObjectURL(p.blob)
+ const release=()=>URL.revokeObjectURL(url)
+ img.addEventListener("load",release,{once:true})
+ img.addEventListener("error",release,{once:true})
+ img.src=url
+}
 function photo(el,p){
  const img=new Image()
  img.draggable=false
@@ -10,7 +18,7 @@ function photo(el,p){
    img.style.cssText='width:'+img.naturalWidth*100/size+'%;left:'+-left*100/size+'%;top:'+-top*100/size+'%'
   }
  }
- img.src=p.src
+ loadPhoto(img,p)
  el.append(img)
  el.style.transform=p.mirror?'scaleX(-1)':''
 }
@@ -65,7 +73,7 @@ function studio(p,index,total,session){
   $('#flip').classList.toggle('active',!!p.mirror)
   frame.classList.remove('lattice');position(!p.size)
  }
- img.onload=restore;img.src=p.src
+ img.onload=restore;loadPhoto(img,p)
  controls.forEach(el=>el.oninput=paint)
  $('#full').onclick=()=>position(true)
  $('#restore').onclick=restore
