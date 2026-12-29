@@ -17,13 +17,14 @@
    <canvas id="head" aria-label="Obrotowy model 3D"></canvas>
    <button id="expand" title="Powiększ model" aria-label="Powiększ model">⛶</button>
   </div>
-  <small data-i="move">Przeciągnij, aby obrócić</small>
+  <small data-i="move"><span id="dragHint">Przeciągnij, aby obrócić</span></small>
   <div id="ranges"></div>
   <div id="poseControls"></div>
   <details id="lens"><summary>Perspektywa i powiększenie</summary>
    <label>Ogniskowa <output id="mm">Orto</output></label><input id="focal" type="range" min="24" max="121" value="121" aria-label="Ogniskowa">
    <label>Skala <output id="percent">100%</output></label><input id="zoom3d" type="range" min="65" max="155" value="100" aria-label="Skala">
   </details>
+  <div class="poseActions"><button id="savePose" data-i="plus">Zapisz pozę</button><button id="poseShelf">Moje pozy</button><button id="modelPNG" title="Pobierz model jako PNG">PNG</button></div>
   <form id="search">
    <input type="search" id="query" placeholder="Szukaj osoby lub źródła…" aria-label="Osoba lub źródło">
    <div class="line"><button class="primary" type="submit">Pokaż wyniki</button><button type="button" title="Losuj kąt" aria-label="Losuj kąt" id="random" data-i="shuffle"></button></div>
@@ -41,5 +42,6 @@
 <dialog id="modal"><article></article></dialog>
 <script src="album0.js"></script><script src="album1.js"></script><script src="album2.js"></script><script src="catalog.js"></script>
 <script src="studies0.js"></script><script src="studies1.js"></script><script src="studies2.js"></script><script src="studies3.js"></script><script src="studies4.js"></script>
-<script src="subjects.js"></script><script src="canine.js"></script><script src="bone.js"></script><script src="model.js"></script><script src="rig.js"></script><script src="studio.js"></script><script src="import.js"></script><script src="controls.js"></script><script src="app.js"></script>
+<script src="studies5.js"></script><script src="studies6.js"></script><script src="studies7.js"></script><script src="studies8.js"></script><script src="studies9.js"></script>
+<script src="subjects.js"></script><script src="additions.js"></script><script src="canine.js"></script><script src="bone.js"></script><script src="model.js"></script><script src="rig.js"></script><script src="sketch.js"></script><script src="studio.js"></script><script src="import.js"></script><script src="controls.js"></script><script src="poses.js"></script><script src="app.js"></script>
 </html>
