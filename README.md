@@ -33,3 +33,14 @@ Włącz **Rysuj** i zaznacz oś twarzy, linię oczu i kierunek żuchwy. Wyłącz
 ## Sprawdzenie projektu
 
 Opcjonalnie uruchom `node check.cjs` w katalogu projektu. Test sprawdza składnię, integralność obrazów, symetrię dopasowań i współrzędne siatki 3D.
+
+## Zmiany w wersji 1.1
+
+Nowa czaszka ma osobną żuchwę, dwa łuki zębowe i zagłębione oczodoły. Jest to autorski model poglądowy do rysowania. Plik `bone.js` zawiera gotową geometrię. Po zmianach w rzeźbie można go odtworzyć z katalogu projektu poleceniem `python3 sculpt.py` z zainstalowanymi NumPy i SciPy.
+
+W oknie **Dodaj zdjęcia** zaznacz wiele plików i wybierz sposób przypisania pozy.
+
+- **Z modelu 3D** przypisuje wszystkim zdjęciom bieżącą pozę i działa offline.
+- **Wykryj na zdjęciach** pobiera bibliotekę MediaPipe Tasks Vision 0.10.14 z jsDelivr i model Face Landmarker z Google. Sama analiza działa lokalnie. To tryb eksperymentalny. Wybiera pojedynczą twarz, szacuje trzy kąty i kadr. Może pominąć zdjęcie przy silnym skręcie, zasłoniętej twarzy lub słabym świetle. W przypadku problemów z pobieraniem użyj trybu ręcznego.
+
+Nowe kopie zdjęć trafiają do IndexedDB. Po imporcie widok **Moje zdjęcia** obejmuje wszystkie kąty. Zmień tolerancję, aby ograniczyć wyniki. Usunięcie zdjęcia w pracowni usuwa tylko jej lokalną kopię.
