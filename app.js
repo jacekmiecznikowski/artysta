@@ -55,14 +55,15 @@ drag($('#head'),(x,y)=>{
 })
 $('#reset').onclick=()=>{angles=[0,0,0];update()}
 $('#random').onclick=()=>{
- const next=portraits.filter(p=>String(p.pose)!==String(angles))
+ const next=(filter===3&&custom.length?custom:portraits).filter(p=>String(p.pose)!==String(angles))
+ if(!next.length)return
  angles=[...next[Math.floor(Math.random()*next.length)].pose]
  if(Math.random()<.5){angles[0]*=-1;angles[2]*=-1}
  update()
 }
 function match(p){
  const distance=sign=>p.pose.reduce((sum,v,i)=>sum+(angles[i]-v*(i===1?1:sign))**2,0)
- const mirror=!!p.source&&distance(-1)<distance(1)
+ const mirror=!!(p.source||p.blob)&&distance(-1)<distance(1)
  return {...p,mirror,d:distance(mirror?-1:1)}
 }
 const normalize=text=>text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replaceAll('ł','l')
@@ -120,7 +121,13 @@ function render(){
    render()
   }
  }
- list.forEach((p,i)=>{
+ if(list.length)appendCards(gallery,0)
+ icons()
+}
+function appendCards(gallery,start){
+ const end=Math.min(start+36,list.length)
+ for(let i=start;i<end;i++){
+  const p=list[i]
   const div=document.createElement('div')
   div.className='card'
   div.innerHTML='<button class="photo" aria-label="Otwórz portret '+(i+1)+'"></button><button class="save" data-i="heart"></button>'
@@ -129,7 +136,14 @@ function render(){
   div.firstChild.onclick=()=>view(list,i)
   mark(div.lastChild,p)
   gallery.append(div)
- })
+ }
+ if(end<list.length){
+  const more=document.createElement('button')
+  more.className='wide'
+  more.textContent='Pokaż więcej ('+end+' z '+list.length+')'
+  more.onclick=()=>{more.remove();appendCards(gallery,end)}
+  gallery.append(more)
+ }
  icons()
 }
 function selectTab(n,f=0){
@@ -164,10 +178,11 @@ function view(items,index,session){
  if(!session){
   mark($('#save'),p)
   $('#prev').onclick=()=>next(-1);$('#next').onclick=()=>next(1)
-  if(!p.source)$("#remove").onclick=()=>{
+  if(!p.source)$("#remove").onclick=async()=>{
    if(!confirm('Usunąć zdjęcie z aplikacji?'))return
-   custom=custom.filter(a=>a.id!==p.id);favorites=favorites.filter(id=>id!==p.id)
-   write('custom',custom);write('favorites',favorites);modal.close();render()
+   try{await forgetPhoto(p)}catch{alert("Nie można usunąć zdjęcia.");return}
+   favorites=favorites.filter(id=>id!==p.id)
+   write("favorites",favorites);modal.close();render()
   }
   return
  }
@@ -210,22 +225,6 @@ $('#practice').onclick=()=>{
   view(queue,0,{seconds:+$('#duration').value,task:$('#task').value})
  }
 }
-$('#add').onclick=()=>{
- show('Dodaj zdjęcie',`<p>Najpierw ustaw model jak na zdjęciu. Przypisany kąt to ${displayPose(angles)}. Zdjęcie zostanie zapisane tylko w tej przeglądarce.</p>
- <label><input id="upload" type="file" accept="image/*"></label><p id="error"></p>`)
- $('#upload').onchange=async e=>{
-  const file=e.target.files[0]
-  if(!file)return
-  try{
-   const img=await createImageBitmap(file),canvas=document.createElement('canvas')
-   const ratio=Math.min(1,1000/Math.max(img.width,img.height))
-   canvas.width=img.width*ratio;canvas.height=img.height*ratio
-   canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height)
-   img.close()
-   if(!modal.open||!e.target.isConnected)return
-   custom.unshift({title:'Moje zdjęcie',pose:[...angles],id:Date.now(),src:canvas.toDataURL('image/jpeg',.82),group:3})
-   write('custom',custom);$('#query').value='';modal.close();selectTab(0,3)
-  }catch{$('#error').textContent='Nie można odczytać obrazu. Spróbuj pliku JPG lub PNG.'}
- }
-}
+$('#add').onclick=importDialog
 selectTab(0);update()
+restorePhotos()
