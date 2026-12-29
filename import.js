@@ -62,13 +62,14 @@ async function forgetPhoto(p){
 }
 
 function importDialog(){
- const pose=[...angles]
+ const pose=[...angles],category=activeMode(),settings=capturePose()
  show('Dodaj zdjęcia',`
   <p>Wybierz jedno lub kilka zdjęć. Kopie trafią do lokalnej galerii.</p>
   <label>Poza<select id="method"><option value="manual">Z modelu 3D</option><option value="auto">Wykryj na zdjęciach</option></select></label>
   <p id="methodHint"></p>
   <label><input id="upload" type="file" multiple accept="image/*"></label>
   <p id="status" role="status"></p><div class="tools"><button id="begin" class="primary">Importuj</button></div>`)
+ if(category!==0)$('#method option[value="auto"]').remove()
  const input=$('#upload'),mode=$('#method'),status=$('#status'),begin=$('#begin')
  mode.onchange=()=>$('#methodHint').textContent=mode.value==='auto'
   ?'Tryb eksperymentalny. Wymaga pobrania MediaPipe z jsDelivr i Google. Analizuje lokalnie jedną twarz na zdjęcie. Zdjęcia bez wykrytej twarzy zostaną pominięte.'
@@ -101,15 +102,15 @@ function importDialog(){
     if(!info){skipped++;continue}
     const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.84))
     if(!blob)throw Error('JPEG')
-    item={...info,stored:true,title:'Moje zdjęcie',id:crypto.randomUUID(),blob,group:3}
+    item={...info,...settings,mode:category,stored:true,title:'Moje zdjęcie',id:crypto.randomUUID(),blob,group:3}
    }catch{skipped++;continue}
    if(!input.isConnected||!modal.open)break
    try{await records('put',item)}catch{failed=true;break}
    custom.unshift(item);added++
   }
   if(added){
-   $('#query').value='';$('#accuracy').value='200'
-   selectTab(0,3)
+   $('#query').value='';$('#accuracy').value='500'
+   if(category===activeMode())selectTab(0,3)
   }
   if(!input.isConnected||!modal.open)return
   status.textContent='Dodano '+added+' z '+batch.length+'. Pominięto '+skipped+'.'+(failed?' Brak dostępu do pamięci lokalnej lub miejsca na dysku.':'')
