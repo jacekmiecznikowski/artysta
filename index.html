@@ -5,24 +5,29 @@
 <title>Artysta — pracownia portretu</title>
 <link rel="stylesheet" href="style.css">
 <header><div class="bar">
- <strong><svg width="35" height="36" viewBox="0 0 36 36" fill="#ff875e"><path d="M1 31 16 4h7L8 31zm13 0 11-20 4 7-7 13zm13 0 4-8 4 8z"/></svg>Artysta</strong>
+ <strong><svg width="35" height="36" viewBox="0 0 36 36" fill="#7569cc"><path d="M1 31 16 4h7L8 31zm13 0 11-20 4 7-7 13zm13 0 4-8 4 8z"/></svg>Artysta</strong>
  <nav><button data-tab="0" data-i="grid" class="active">Referencje</button><button data-tab="1" data-i="heart">Ulubione</button><button data-tab="2" data-i="stats">Postępy</button></nav>
  <button id="practice" class="primary" data-i="play">Sesja na czas</button>
 </div></header>
 <main>
  <aside>
-  <div class="line"><h2>Model 3D</h2><button id="reset" data-i="reset">Resetuj</button></div>
+  <div class="line"><h2>Poza 3D</h2><button id="anatomy">Pokaż głowę</button><button id="reset" data-i="reset">Resetuj</button></div>
   <div class="stage">
-   <canvas id="head" aria-label="Obrotowy model głowy"></canvas>
+   <canvas id="head" aria-label="Obrotowy model 3D"></canvas>
    <svg class="orbit" viewBox="0 0 320 60"><path d="M70 5C-145 65 465 65 250 5" fill="none" stroke="currentColor" stroke-dasharray="4 4"/><path d="m18 13 -4 10 11-1M302 13l4 10-11-1" fill="currentColor"/></svg>
   </div>
   <small data-i="move">Przeciągnij, aby obrócić</small>
   <div id="ranges"></div>
-  <button id="random" data-i="shuffle">Losuj kąt</button>
+  <form id="search">
+   <input type="search" id="query" placeholder="Szukaj osoby lub źródła…" aria-label="Osoba lub źródło">
+   <div class="line"><button class="primary" type="submit">Pokaż portrety</button><button type="button" title="Losuj kąt" aria-label="Losuj kąt" id="random" data-i="shuffle"></button></div>
+  </form>
  </aside>
  <section>
   <div class="line"><h1 id="title">Portrety</h1><button data-i="plus" id="add">Dodaj zdjęcie</button></div>
-  <div id="filters"></div><div id="gallery"></div>
+  <div id="options"><div id="filters"></div>
+  <div class="line"><span id="results" aria-live="polite"></span>
+  <select id="accuracy" aria-label="Tolerancja dopasowania"><option value="15">Ścisłe · 15°</option><option value="30" selected>Bliskie · 30°</option><option value="45">Szerokie · 45°</option><option value="200">Wszystkie kąty</option></select></div></div><div id="gallery"></div>
  </section>
 </main>
 <dialog id="modal"><article></article></dialog>
