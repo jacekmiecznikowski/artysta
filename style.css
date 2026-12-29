@@ -168,3 +168,33 @@ details label{margin:10px 0;font-size:13px}
 }
 .palm{display:flex;gap:4px;flex-wrap:wrap;width:100%}
 #poseControls .palm button{font-size:11px;padding:6px;border-radius:6px}
+.poseActions,.poseRow{display:flex;align-items:center;gap:6px;margin:9px 0}
+.poseActions button,.poseRow button{font-size:12px;padding:8px;white-space:nowrap}
+.poseActions button:not(:last-child){flex:1}
+#poseName{width:100%;border:1px solid #52515a;background:#222329;color:#fff;padding:12px;border-radius:8px;cursor:text}
+.poseRow .poseOpen{flex:1;min-width:0;justify-content:start;padding:5px;font-size:14px}
+.poseOpen canvas{width:74px;background:#dddff9;border-radius:6px;cursor:pointer}
+.poseOpen span{white-space:normal;overflow-wrap:anywhere;text-align:left}
+.poseRow .del{color:#ffb19a}
+@media(max-width:780px){.poseActions{grid-column:1/-1}.poseOpen canvas{width:48px}}
+dialog.large.drawing{width:98%;max-width:1750px}
+.drawing .workspace{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 270px;gap:14px}
+.drawing .frame,#pad{width:min(100%,69vh);margin:14px auto 0}
+#paper{max-height:none;cursor:crosshair;border-radius:12px;background:#fffcf6}
+#pad .tools{gap:6px;justify-content:flex-start}
+#pad .tools button,#sketchMode{font-size:13px;padding:8px 10px}
+#sketchMode{background:#e2e2f9;color:#252431}
+#pad label{font-size:13px;gap:10px}
+#pad .tools label{margin:0}
+#nib{max-width:75px}
+#trace{width:48%}
+#pencil{padding:1px;border-radius:5px;width:34px}
+#sketchHint{font-size:12px;color:#ceced8}
+#pad button:disabled{opacity:.5}
+.sketched{position:absolute;bottom:10px;left:10px;pointer-events:none;background:#24232cce;color:white;border-radius:12px;font-size:12px;padding:4px 10px}
+@media(max-width:1100px){
+ .drawing .workspace{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .drawing .panel{grid-column:1/-1}
+}
+@media(max-width:600px){.drawing .workspace{display:block}.drawing .frame,#pad{width:min(100%,42vh)}}
+#sheetFrame{position:relative;overflow:hidden;border-radius:12px}
